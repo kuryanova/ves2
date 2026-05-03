@@ -52,20 +52,13 @@
     color: var(--color-text-tertiary); 
     margin-top: 2px; 
   }
-  .chart-card { 
+  .chart-card, .add-card, .list-card { 
     background: var(--color-background-primary); 
     border: 0.5px solid var(--color-border-tertiary); 
     border-radius: var(--border-radius-lg); 
-    padding: 16px; 
-    margin-bottom: 1rem; 
   }
-  .add-card { 
-    background: var(--color-background-primary); 
-    border: 0.5px solid var(--color-border-tertiary); 
-    border-radius: var(--border-radius-lg); 
-    padding: 14px 16px; 
-    margin-bottom: 1rem; 
-  }
+  .chart-card { padding: 16px; margin-bottom: 1rem; }
+  .add-card { padding: 14px 16px; margin-bottom: 1rem; }
   .add-row { 
     display: flex; 
     gap: 8px; 
@@ -89,7 +82,6 @@
     font-size: 14px; 
     background: var(--color-background-primary); 
     color: var(--color-text-primary); 
-    width: 130px; 
   }
   .field input:focus { 
     outline: none; 
@@ -114,12 +106,6 @@
     color: #D85A30; 
     margin-top: 6px; 
     display: none; 
-  }
-  .list-card { 
-    background: var(--color-background-primary); 
-    border: 0.5px solid var(--color-border-tertiary); 
-    border-radius: var(--border-radius-lg); 
-    overflow: hidden; 
   }
   .list-head { 
     display: grid; 
@@ -185,7 +171,7 @@
 <div class="wrap">
   <div class="stats">
     <div class="stat"><div class="stat-label">Текущий вес</div><div class="stat-val" id="s-cur">—</div><div class="stat-sub">кг</div></div>
-    <div class="stat"><div class="stat-label">Начальный вес</div><div class="stat-val" id="s-start">91</div><div class="stat-sub">кг</div></div>
+    <div class="stat"><div class="stat-label">Начальный вес</div><div class="stat-val" id="s-start">105</div><div class="stat-sub">кг</div></div>
     <div class="stat"><div class="stat-label">Всего ушло</div><div class="stat-val" id="s-lost">—</div><div class="stat-sub">кг</div></div>
     <div class="stat"><div class="stat-label">Недель</div><div class="stat-val" id="s-weeks">0</div><div class="stat-sub">записей</div></div>
   </div>
@@ -221,7 +207,7 @@
 <script>
 let entries = [];
 let chart = null;
-const START_WEIGHT = 91;
+const START_WEIGHT = 105;   // ← изменено на 105 кг
 
 function load() {
   const saved = localStorage.getItem('weight-entries');
@@ -240,9 +226,9 @@ function addEntry() {
   const kg = parseFloat(document.getElementById('inp-kg').value);
   const note = document.getElementById('inp-note').value.trim();
   const err = document.getElementById('err-msg');
-  if (!date || isNaN(kg) || kg < 30 || kg > 300) { 
-    err.style.display = 'block'; 
-    return; 
+  if (!date || isNaN(kg) || kg < 30 || kg > 300) {
+    err.style.display = 'block';
+    return;
   }
   err.style.display = 'none';
   const existing = entries.findIndex(e => e.date === date);
@@ -283,9 +269,9 @@ function render() {
 
 function renderList() {
   const body = document.getElementById('list-body');
-  if (entries.length === 0) { 
-    body.innerHTML = '<div class="empty">Пока нет записей — добавь первую выше</div>'; 
-    return; 
+  if (entries.length === 0) {
+    body.innerHTML = '<div class="empty">Пока нет записей — добавь первую выше</div>';
+    return;
   }
   const rows = [...entries].reverse().map((e, i, arr) => {
     const prev = arr[i+1];
@@ -310,14 +296,11 @@ function renderList() {
 function renderChart() {
   const labels = entries.map(e => fmt(e.date));
   const data = entries.map(e => e.kg);
-
   if (chart) { chart.destroy(); chart = null; }
   if (entries.length === 0) return;
-
   const mn = Math.min(...data);
   const mx = Math.max(...data);
   const pad = Math.max((mx - mn) * 0.3, 1);
-
   chart = new Chart(document.getElementById('wChart'), {
     type: 'line',
     data: {
