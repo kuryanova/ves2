@@ -23,15 +23,6 @@
     color: var(--color-text-primary); 
   }
   .wrap { padding: 1rem 0; }
-  .warning {
-    background: #3f2a2a;
-    color: #ff9b9b;
-    padding: 8px 14px;
-    border-radius: var(--border-radius-lg);
-    font-size: 13px;
-    margin-bottom: 12px;
-    text-align: center;
-  }
   .stats { 
     display: grid; 
     grid-template-columns: repeat(4, minmax(0,1fr)); 
@@ -61,13 +52,20 @@
     color: var(--color-text-tertiary); 
     margin-top: 2px; 
   }
-  .chart-card, .add-card, .list-card { 
+  .chart-card { 
     background: var(--color-background-primary); 
     border: 0.5px solid var(--color-border-tertiary); 
     border-radius: var(--border-radius-lg); 
+    padding: 16px; 
+    margin-bottom: 1rem; 
   }
-  .chart-card { padding: 16px; margin-bottom: 1rem; }
-  .add-card { padding: 14px 16px; margin-bottom: 1rem; }
+  .add-card { 
+    background: var(--color-background-primary); 
+    border: 0.5px solid var(--color-border-tertiary); 
+    border-radius: var(--border-radius-lg); 
+    padding: 14px 16px; 
+    margin-bottom: 1rem; 
+  }
   .add-row { 
     display: flex; 
     gap: 8px; 
@@ -91,13 +89,14 @@
     font-size: 14px; 
     background: var(--color-background-primary); 
     color: var(--color-text-primary); 
+    width: 130px; 
   }
   .field input:focus { 
     outline: none; 
     box-shadow: 0 0 0 2px #378ADD44; 
     border-color: #378ADD; 
   }
-  .btn-add, .btn-small { 
+  .btn-add { 
     height: 36px; 
     padding: 0 18px; 
     border-radius: var(--border-radius-md); 
@@ -108,12 +107,19 @@
     cursor: pointer; 
     white-space: nowrap; 
   }
-  .btn-add:hover, .btn-small:hover { background: var(--color-background-secondary); }
+  .btn-add:hover { background: var(--color-background-secondary); }
+  .btn-add:active { transform: scale(0.98); }
   .err { 
     font-size: 12px; 
     color: #D85A30; 
     margin-top: 6px; 
     display: none; 
+  }
+  .list-card { 
+    background: var(--color-background-primary); 
+    border: 0.5px solid var(--color-border-tertiary); 
+    border-radius: var(--border-radius-lg); 
+    overflow: hidden; 
   }
   .list-head { 
     display: grid; 
@@ -153,6 +159,10 @@
     background: transparent; 
     color: var(--color-text-tertiary); 
     cursor: pointer; 
+    font-size: 14px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
   }
   .del-btn:hover { background: #3f2a2a; color: #D85A30; }
   .empty { 
@@ -173,11 +183,6 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="warning">
-    ⚠️ Данные сохраняются только пока открыта вкладка.<br>
-    Чтобы сохранить навсегда — используй кнопки «Экспорт» и «Импорт JSON» внизу.
-  </div>
-
   <div class="stats">
     <div class="stat"><div class="stat-label">Текущий вес</div><div class="stat-val" id="s-cur">—</div><div class="stat-sub">кг</div></div>
     <div class="stat"><div class="stat-label">Начальный вес</div><div class="stat-val" id="s-start">91</div><div class="stat-sub">кг</div></div>
@@ -188,7 +193,7 @@
   <div class="chart-card">
     <div class="section-title">Динамика веса</div>
     <div style="position:relative;width:100%;height:220px;">
-      <canvas id="wChart" role="img" aria-label="График динамики веса по неделям"></canvas>
+      <canvas id="wChart" role="img" aria-label="График динамики веса по неделям">График веса по неделям</canvas>
     </div>
   </div>
 
@@ -210,13 +215,6 @@
     </div>
     <div id="list-body"><div class="empty">Пока нет записей — добавь первую выше</div></div>
   </div>
-
-  <!-- Кнопки экспорта/импорта -->
-  <div style="margin-top: 16px; display: flex; gap: 8px; justify-content: center;">
-    <button class="btn-small" onclick="exportJSON()">Экспорт JSON</button>
-    <button class="btn-small" onclick="document.getElementById('import-file').click()">Импорт JSON</button>
-    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
-  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -226,9 +224,15 @@ let chart = null;
 const START_WEIGHT = 91;
 
 function load() {
+  const saved = localStorage.getItem('weight-entries');
+  if (saved) entries = JSON.parse(saved);
   const d = document.getElementById('inp-date');
   d.value = new Date().toISOString().slice(0,10);
   render();
+}
+
+function save() {
+  localStorage.setItem('weight-entries', JSON.stringify(entries));
 }
 
 function addEntry() {
@@ -241,19 +245,19 @@ function addEntry() {
     return; 
   }
   err.style.display = 'none';
-
   const existing = entries.findIndex(e => e.date === date);
   if (existing >= 0) entries[existing] = {date, kg, note};
   else entries.push({date, kg, note});
-
   entries.sort((a,b) => a.date.localeCompare(b.date));
   document.getElementById('inp-kg').value = '';
   document.getElementById('inp-note').value = '';
+  save();
   render();
 }
 
 function delEntry(date) {
   entries = entries.filter(e => e.date !== date);
+  save();
   render();
 }
 
@@ -348,41 +352,6 @@ function renderChart() {
       }
     }
   });
-}
-
-// Экспорт / Импорт
-function exportJSON() {
-  if (entries.length === 0) {
-    alert('Нет данных для экспорта');
-    return;
-  }
-  const dataStr = JSON.stringify(entries, null, 2);
-  const blob = new Blob([dataStr], {type: 'application/json'});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'weight-tracker.json';
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function importJSON(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      const imported = JSON.parse(ev.target.result);
-      if (Array.isArray(imported)) {
-        entries = imported;
-        render();
-        alert('Данные успешно импортированы');
-      }
-    } catch(err) {
-      alert('Ошибка импорта JSON');
-    }
-  };
-  reader.readAsText(file);
 }
 
 window.onload = load;
